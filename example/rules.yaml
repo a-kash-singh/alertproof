@@ -1,0 +1,16 @@
+groups:
+  - name: shop
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum by (service) (rate(http_requests_total{code=~"5.."}[5m]))
+            / sum by (service) (rate(http_requests_total[5m]))
+            > 0.05
+        for: 10m
+        labels:
+          severity: critical
+      - alert: QueueStuck
+        expr: queue_length > 100 unless on (queue) queue_paused == 1
+        for: 5m
+      - alert: DiskFull
+        expr: disk_free_ratio < 0.1

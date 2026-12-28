@@ -1,0 +1,12 @@
+example/rules.yaml
+  HighErrorRate (critical): the tests still pass
+    line 8: without "> 0.05"
+    line 7: "* sum by (service) (rate(http_requests_total[5m]))" instead of "/ sum by (service) (rate(http_requests_total[5m]))"
+    line 9: without "for: 10m"
+  QueueStuck: the tests still pass
+    line 13: ">= 100" instead of "> 100"
+    line 13: without "== 1"
+  Not tested, no test fails without the rule:
+    line 15: DiskFull
+
+2 of 3 rules are tested. Of 13 changes to these, the tests noticed 8 (62%).
