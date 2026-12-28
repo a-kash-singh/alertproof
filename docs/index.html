@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>alertproof demo</title>
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="Would your Prometheus alert tests notice a broken alert? Four examples with real output.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%232F4BD6'/><path d='M8 3v6M8 11v2' fill='none' stroke='white' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="https://a-kash-singh.github.io/theme.css">
+<script src="https://a-kash-singh.github.io/theme.js"></script>
+</head>
+<body>
+<header class="bar"><nav aria-label="Main"><a class="brand" href="https://a-kash-singh.github.io/">akash-singh<span>.prod / alertproof</span></a><a href="#use">use it</a><a href="https://github.com/a-kash-singh/alertproof">github</a></nav></header>
+<main class="wrap">
+<section class="hero">
+<div class="pills"><span class="pill live">for promtool tests</span><span class="pill">open source</span></div>
+<h1>Your alert tests pass. Would they notice <em>a broken alert?</em></h1>
+<p class="lede">alertproof breaks your Prometheus rules on purpose, one small change at a time, runs your tests on each, and lists the changes that no test noticed.</p>
+</section>
+<section aria-label="Examples">
+<div id="pick" role="group" aria-label="Pick an example"></div>
+<div class="demo">
+<div class="side">
+<div id="mode" role="group" aria-label="Version"><button type="button" id="m0">First tests</button><button type="button" id="m1">Better tests</button></div>
+<p id="why"></p>
+<p class="note">The rule</p>
+<pre id="rule" tabindex="0" aria-label="The alert rule" style="min-height:0"></pre>
+<p class="note">Its tests</p>
+<pre id="tests" tabindex="0" aria-label="The tests" style="max-height:420px;overflow:auto"></pre>
+</div>
+<div class="side" aria-live="polite">
+<div class="runs">
+<div><p>promtool</p><div class="big good">Passes</div></div>
+<div><p>alertproof</p><div class="big" id="verdict"></div></div>
+</div>
+<div id="found"></div>
+</div>
+</div>
+<noscript><p>The examples need JavaScript. The README on GitHub shows one.</p></noscript>
+<p class="note">Recorded output of alertproof on small example rules.</p>
+</section>
+<section>
+<h2>What it changes</h2>
+<div class="cols">
+<div><h3>Limits</h3><p>Removes the condition, doubles and halves the number, and turns &gt; into &gt;=.</p></div>
+<div><h3>Waiting times</h3><p>Removes or doubles <code>for</code> and <code>keep_firing_for</code>.</p></div>
+<div><h3>Exceptions</h3><p>Leaves out one side of <code>and</code>, <code>or</code> and <code>unless</code>.</p></div>
+<div><h3>Grouping</h3><p>Drops a label from <code>by (...)</code>, so alerts of several services become one.</p></div>
+<div><h3>Arithmetic</h3><p>Swaps plus and minus, times and divided by.</p></div>
+<div><h3>Rules without a test</h3><p>Lists every alert that no test would miss if it were gone.</p></div>
+</div>
+</section>
+<section><div class="two">
+<div><h2>It is common</h2>
+<p>In 53 test files from 20 public projects, the tests noticed 694 of 983 changes, which is 71%.</p>
+<p>The <a href="https://github.com/kubernetes/kube-state-metrics/blob/main/tests/rules/alerts-test.yaml">example alerts of kube-state-metrics</a> have tests for two alerts. On 28 December 2026 these noticed none of 11 changes. One of them has a list of checks that is empty.</p></div>
+<div><pre class="box" tabindex="0">alertproof -min 80 tests/*.yaml</pre>
+<p class="note">With <code>-min</code>, the exit code is 1 when fewer changes are noticed, so CI can stop.</p></div>
+</div></section>
+<section id="use">
+<h2>Use it</h2>
+<div class="two">
+<div><h3>Install</h3><p>Needs Go, and <code>promtool</code>, which comes with Prometheus.</p>
+<pre class="box" tabindex="0">go install \
+  github.com/a-kash-singh/alertproof@latest</pre></div>
+<div><h3>Run</h3><p>Give it the test files, not the rules. Your files are not changed.</p>
+<pre class="box" tabindex="0">alertproof tests/*.yaml</pre></div>
+</div>
+</section>
+<section>
+<h2>What it cannot tell you</h2>
+<ul class="list">
+<li>Whether the limit itself is right. It only tells whether a test would notice another one.</li>
+<li>Some changes do not matter in practice, so 100% is not always worth it.</li>
+<li>It does not know which metrics your systems really send.</li>
+</ul>
+</section>
+</main>
+<footer class="foot"><span>alertproof is open source, MIT license.</span><a href="https://github.com/a-kash-singh/alertproof">Source and documentation</a><a href="https://a-kash-singh.github.io/#projects">More tools by Akash Singh</a></footer>
+<script src="results.js"></script>
+<script>{
+const $ = id => document.getElementById(id);
+const add = (parent, tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; };
+let pick = 0, mode = 0;
+const show = () => {
+  const ex = DEMO[pick], run = mode ? ex.better : ex.first, all = run.changes && run.noticed === run.changes;
+  [...$('pick').children].forEach((b, i) => b.setAttribute('aria-pressed', i === pick));
+  [0, 1].forEach(m => $('m' + m).setAttribute('aria-pressed', m === mode));
+  $('why').textContent = mode ? ex.how : ex.why;
+  $('rule').textContent = ex.rule;
+  $('tests').textContent = run.tests;
+  $('verdict').textContent = run.changes ? run.noticed + ' of ' + run.changes + ' noticed' : 'Not tested';
+  $('verdict').className = 'big ' + (all ? 'good' : run.noticed ? 'warn' : 'bad');
+  $('found').replaceChildren();
+  add(add($('found'), 'div', ''), 'pre', run.output);
+};
+DEMO.forEach((ex, i) => { const b = add($('pick'), 'button', ex.title); b.type = 'button'; b.onclick = () => { pick = i; mode = 0; show(); }; });
+[0, 1].forEach(m => $('m' + m).onclick = () => { mode = m; show(); });
+show();
+}</script>
+</body>
+</html>

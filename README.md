@@ -1,5 +1,7 @@
 # alertproof
 
+[Try the examples](https://a-kash-singh.github.io/alertproof/)
+
 Finds out if your Prometheus alert tests would notice a broken alert.
 
 `promtool test rules` tells that your tests pass. It does not tell what they check. `alertproof` breaks your rules on purpose, one small change at a time, runs your tests on each, and lists the changes that no test noticed:

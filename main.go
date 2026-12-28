@@ -280,6 +280,10 @@ func report(out io.Writer, rules []*rule) float64 {
 		}
 	}
 	score := 100.0
+	if tested == 0 {
+		fmt.Fprintf(out, "0 of %d rules are tested.\n", unseen)
+		return 0
+	}
 	if noticed+missed > 0 {
 		score = 100 * float64(noticed) / float64(noticed+missed)
 	}

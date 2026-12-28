@@ -98,3 +98,22 @@ func TestExample(t *testing.T) {
 		t.Errorf("broken rules: %d %v", code, err)
 	}
 }
+
+func TestNothingTested(t *testing.T) {
+	if _, err := exec.LookPath("promtool"); err != nil {
+		t.Skip("needs promtool")
+	}
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"rules.yaml": "groups:\n  - name: a\n    rules:\n      - alert: Down\n        expr: up == 0\n",
+		"test.yaml":  "rule_files: [rules.yaml]\ntests:\n  - interval: 1m\n    input_series:\n      - series: up\n        values: 0x9\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out strings.Builder
+	if code, _ := run([]string{"-min", "80", filepath.Join(dir, "test.yaml")}, &out); code != 1 || !strings.Contains(out.String(), "0 of 1 rules are tested.") {
+		t.Errorf("code %d, output %s", code, out.String())
+	}
+}
